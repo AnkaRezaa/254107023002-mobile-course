@@ -88,3 +88,36 @@ Prosedur lengkap distribusi internal terdokumentasi pada [`docs/internal-testing
 * Tester **dilarang** memakai akun/data produksi asli maupun mengirimkan kredensial, token sesi, atau identitas pribadi ke dalam laporan uji.
 
 > **Status & Keterbatasan Akses Layanan**: Pada lingkungan pengembangan saat ini, akun Google Play Developer Console berbayar dan sesi interaktif distribusi ke perangkat tester eksternal belum tersedia untuk dijalankan langsung. Oleh karena itu, seluruh protokol distribusi dan skenario verifikasi didokumentasikan secara transparan tanpa menyertakan tangkapan layar dashboard Play Console palsu.
+
+---
+
+## 5. Mengumpulkan Crash dan Event Analytics
+
+### A. Konfigurasi Firebase Crashlytics & Analytics
+1. **Dependensi (`pubspec.yaml`)**: Ditambahkan `firebase_crashlytics: ^5.4.1` dan `firebase_analytics: ^12.6.1`.
+2. **Konfigurasi Gradle Android**:
+   * [`android/settings.gradle.kts`](campus_notify/android/settings.gradle.kts#L25): mendaftarkan `id("com.google.firebase.crashlytics") version "3.0.8" apply false`.
+   * [`android/app/build.gradle.kts`](campus_notify/android/app/build.gradle.kts#L6): menerapkan `id("com.google.firebase.crashlytics")` bersama `com.google.gms.google-services`.
+3. **Global Error Handler (`lib/main.dart`)**:
+   Setelah `Firebase.initializeApp()` selesai pada aplikasi non-web, error Flutter framework dan error asinkron global diteruskan langsung ke Crashlytics:
+   ```dart
+   FlutterError.onError =
+       FirebaseCrashlytics.instance.recordFlutterFatalError;
+   PlatformDispatcher.instance.onError = (error, stack) {
+     FirebaseCrashlytics.instance.recordError(
+       error,
+       stack,
+       fatal: true,
+     );
+     return true;
+   };
+   ```
+
+### B. Abstraksi Telemetry & Katalog Event Non-Sensitif
+Implementasi dipisahkan melalui antarmuka `TelemetryService` pada [`lib/core/monitoring/telemetry_service.dart`](campus_notify/lib/core/monitoring/telemetry_service.dart) dan `telemetryServiceProvider` di [`lib/core/providers.dart`](campus_notify/lib/core/providers.dart) agar widget dapat diuji deterministik tanpa ketergantungan jaringan Firebase nyata.
+
+| Nama Event / Aksi | Parameter | Arti & Tujuan Evaluasi | Aturan Privasi |
+|---|---|---|---|
+| `beta_feedback_sent` | `screen_name: 'home'` | Mengukur berapa kali tester memicu sinyal umpan balik beta dari beranda | Tanpa isi formulir, email, NIM, atau token |
+| `recordNonFatalError` | `reason: 'Verifikasi Crashlytics non-fatal dari layar home'` | Memvalidasi pengiriman error non-fatal sintetis ke dashboard Crashlytics | Pesan disaring otomatis via `LogSanitizer` |
+| `triggerTestCrash` | *(Hanya `kDebugMode`)* | Tombol khusus build debug untuk memverifikasi alur crash fatal di perangkat uji | Tersembunyi otomatis di mode release |
