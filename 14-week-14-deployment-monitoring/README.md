@@ -1,0 +1,52 @@
+# 14-week-14-deployment-monitoring
+
+Modul pembelajaran Minggu ke-14 ini berfokus pada **Deployment dan Monitoring** aplikasi mobile Flutter. Setelah pipeline CI/CD otomatis dibangun pada Minggu ke-13, fokus bergeser ke pengelolaan kandidat rilis (*release candidate*), penyiapan **Android App Bundle (AAB)** untuk distribusi pengujian beta terbatas (*Internal Testing* / *Firebase App Distribution*), konfigurasi **Firebase Crashlytics** dan **Firebase Analytics**, serta evaluasi sinyal pasca-rilis (*telemetry triage*) dan penggunaan AI secara bertanggung jawab dalam menganalisis log error.
+
+* **Nama Mahasiswa**: Muhammad Anka Reza
+* **NIM**: 254107023002
+* **Program Studi**: D-IV Teknik Informatika
+* **Jurusan**: Teknologi Informasi — Politeknik Negeri Malang
+* **Mata Kuliah**: Pemrograman Mobile
+
+---
+
+## 1. Selamat Datang & Tujuan Pembelajaran
+
+Rilis pertama kepada pengguna terbatas menandai transisi dari tahap pengembangan ke fase observabilitas nyata. Tanpa mekanisme pemantauan crash dan analitik penggunaan, tim pengembang tidak memiliki visibilitas terhadap masalah di perangkat nyata.
+
+### Tujuan Pembelajaran:
+1. **Alur Kandidat Rilis hingga Beta**: Menjelaskan alur lengkap dari commit lolos CI hingga distribusi pengujian beta terbatas.
+2. **Penyiapan Versi & AAB**: Mengonfigurasi penomoran versi (`versionName` & `versionCode`) dan membangun **Android App Bundle (AAB)** untuk track pengujian internal.
+3. **Integrasi Crashlytics & Analytics**: Mengonfigurasi Firebase Crashlytics untuk menangkap error sinkron/asinkron serta mencatat event Analytics non-sensitif.
+4. **Evaluasi Sinyal Rilis (*Triage*)**: Meninjau data *crash-free users*, stack trace, serta laporan tester untuk memutuskan apakah rilis dilanjutkan, ditahan, atau di-*rollback*.
+5. **Penggunaan AI yang Bertanggung Jawab**: Menyaring data pribadi/sensitif sebelum menganalisis log dengan AI dan memverifikasi setiap hipotesis terhadap kode serta perangkat uji.
+
+---
+
+## 2. Memahami Alur Rilis dan Monitoring
+
+### A. Dari CI ke Rilis Beta
+
+Pipeline CI dari Minggu ke-13 menghasilkan artefak yang lolos verifikasi statis dan pengujian otomatis. Untuk mengujinya pada kelompok pengguna terbatas, kandidat rilis harus dapat ditelusuri (*traceable*) ke commit Git tertentu:
+
+```mermaid
+flowchart LR
+    A["Commit Lolos CI (Format, Analyze, Test)"] --> B["Naikkan Build Number & Tag Kandidat"]
+    B --> C["Build Release AAB (flutter build appbundle)"]
+    C --> D["Distribusi Internal Track / App Distribution"]
+    D --> E["Tester Instal & Uji Alur Utama"]
+    E --> F["Telemetry: Crashlytics & Analytics"]
+    F --> G{"Triage & Keputusan Rilis"}
+    G -- "Stabil & Terverifikasi" --> H["Lanjutkan / Perluas Distribusi"]
+    G -- "Ada Crash / Blocker" --> I["Tahan / Rollback, Reproduksi & Perbaiki"]
+```
+
+### B. Perbandingan Track Pengujian & Jalur Alternatif
+
+| Aspek | Google Play Internal Testing | Firebase App Distribution |
+|---|---|---|
+| **Audiens & Akses** | Hingga 100 tester terundang via daftar email atau grup Google | Tester privat terundang via email dengan integrasi konsol Firebase |
+| **Format Artefak** | **AAB** (*Android App Bundle*) — format wajib Google Play | **APK** atau **AAB** (terintegrasi dengan Play internal app sharing) |
+| **Kecepatan Distribusi** | Sangat cepat (umumnya tersedia beberapa menit tanpa review penuh publik) | Langsung dikirim ke email tester setelah unggah selesai |
+| **Kapan Digunakan** | Jika akun Google Play Developer Console aktif dan siap untuk alur Play Store | Alternatif privat yang sah apabila akun Play Console belum tersedia |
+| **Catatan Keamanan** | Tetap berstatus rilis aplikasi; lindungi *signing key*, gunakan tester terbatas, dan jangan memakai data produksi | Tetap wajib mencatat versi/build, daftar tester, serta bukti uji dengan data yang disamarkan |
