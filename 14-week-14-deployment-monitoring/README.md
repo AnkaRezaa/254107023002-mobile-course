@@ -73,3 +73,18 @@ Workflow CI khusus kandidat rilis Week 14 disiapkan pada [`.github/workflows/wee
 5. `flutter build appbundle --release --android-skip-build-dependency-validation` → Menghasilkan AAB pada `build/app/outputs/bundle/release/app-release.aab` dan mengunggahnya sebagai artefak privat `campus-notify-v1.4.0-14-aab`.
 
 > **Catatan Signing & Keamanan**: `android/app/build.gradle.kts` saat ini masih menggunakan `signingConfigs.getByName("debug")` untuk demonstrasi lokal/CI. Untuk unggahan Play Console produksi nyata, konfigurasi wajib diganti ke `key.properties` + keystore rilis yang disuntikkan melalui *GitHub Actions Secrets* (tidak pernah disimpan ke repository Git).
+
+---
+
+## 4. Mendistribusikan Melalui Pengujian Internal
+
+### A. Alur Distribusi (Play Console & Alternatif Firebase App Distribution)
+Prosedur lengkap distribusi internal terdokumentasi pada [`docs/internal-testing-guide.md`](docs/internal-testing-guide.md), mencakup:
+1. **Google Play Console (Internal Testing Track)**: Konfigurasi daftar email tester terbatas, unggah AAB `1.4.0+14`, tinjauan peringatan Play Console, dan pembagian *opt-in link* secara privat.
+2. **Alternatif Distribusi Privat (Firebase App Distribution)**: Mekanisme cadangan apabila akun Google Play Developer belum aktif, menggunakan Firebase App Distribution untuk mengirimkan build uji ke grup tester privat (`polinema-internal-qa`).
+
+### B. Standar Pencatatan Bukti & Perlindungan Data Tester
+* Setiap skenario uji wajib mencatat **versi/build (`1.4.0+14`)**, **model perangkat & versi OS**, **langkah reproduksi**, **hasil yang diharapkan vs hasil aktual**, serta **bukti yang disamarkan**.
+* Tester **dilarang** memakai akun/data produksi asli maupun mengirimkan kredensial, token sesi, atau identitas pribadi ke dalam laporan uji.
+
+> **Status & Keterbatasan Akses Layanan**: Pada lingkungan pengembangan saat ini, akun Google Play Developer Console berbayar dan sesi interaktif distribusi ke perangkat tester eksternal belum tersedia untuk dijalankan langsung. Oleh karena itu, seluruh protokol distribusi dan skenario verifikasi didokumentasikan secara transparan tanpa menyertakan tangkapan layar dashboard Play Console palsu.
