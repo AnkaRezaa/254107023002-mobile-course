@@ -133,7 +133,9 @@ Pengujian otomatis lokal dijalankan melalui `flutter test --no-pub --coverage`:
   * Total keseluruhan project: **`447 / 943` baris (`47.4%`)**.
   * `lib/pages/home_page.dart`: **`60 / 73` baris**.
   * `lib/core/monitoring/telemetry_service.dart`: **`25 / 39` baris** (seluruh jalur `LogSanitizer` tercakup penuh; pemanggilan SDK native `FirebaseAnalytics` & `FirebaseCrashlytics` hanya dieksekusi di perangkat nyata/emulator).
-* **Kendala Verifikasi Lokal**: Eksekusi `flutter build appbundle --release` di mesin Windows runner sesi ini mengalami *hang* pada Gradle (`Running Gradle task 'bundleRelease'`), sehingga kompilasi AAB ditargetkan via workflow [`week14-beta-release.yml`](../.github/workflows/week14-beta-release.yml) pada runner Linux atau terminal lokal pengguna.
+* **Status Verifikasi**:
+  * **GitHub Actions CI (`Week 14 Beta Release Candidate #2`)**: **Lulus (`6m 5s`)** — mencakup `dart format` (`0s`), `flutter analyze --fatal-infos` (`8s`), `flutter test --coverage` (`19s`), `Build Android App Bundle` (`4m 55s`), dan `Upload Beta Candidate AAB` (`4s`).
+  * **Kendala Mesin Lokal**: Eksekusi `flutter build appbundle --release` dan `flutter analyze` di mesin Windows lokal sempat mengalami *hang*, sehingga verifikasi penuh diselesaikan di runner Linux GitHub Actions.
 
 ### B. Pemantauan Sinyal, Triage, dan Keputusan Rilis
 Data dashboard (seperti persentase *crash-free users/sessions* dan tren event) diperlakukan sebagai **sinyal awal**, bukan bukti tunggal akar masalah:
@@ -147,3 +149,46 @@ Data dashboard (seperti persentase *crash-free users/sessions* dan tren event) d
 Sebelum log atau stack trace diberikan kepada AI untuk mencari hipotesis perbaikan:
 1. Seluruh log disaring terlebih dahulu menggunakan [`LogSanitizer.sanitize()`](campus_notify/lib/core/monitoring/telemetry_service.dart) agar token `Bearer`, JWT, API key, email, parameter query URL privat, dan `user_id`/`nim`/`nik` terganti menjadi `[REDACTED_*]`.
 2. Setiap hipotesis penyebab error dari AI **wajib** diverifikasi kembali terhadap baris kode aktual, ditambahkan unit/widget test regresinya, dan diuji ulang sebelum rilis berikutnya.
+
+---
+
+## 7. Tugas, Refleksi, dan Referensi
+
+### A. Ringkasan Penyelesaian Tugas
+| Tugas Codelab | Status | Lokasi Bukti / Catatan |
+|---|---|---|
+| 1. Siapkan kandidat beta (`1.4.0+14`, commit, AAB, pemeriksaan) | **Selesai & Lulus CI (`#2`, `6m 5s`)** | `pubspec.yaml` (`1.4.0+14`), commit `2a1577e`, workflow `.github/workflows/week14-beta-release.yml` |
+| 2. Distribusi Internal testing / Firebase App Distribution | **Didokumentasikan (Akses Console belum tersedia)** | [`docs/internal-testing-guide.md`](docs/internal-testing-guide.md) & [`docs/release-report.md`](docs/release-report.md) |
+| 3. Konfigurasi Crashlytics & Analytics non-sensitif | **Selesai & Teruji (Fake/Unit/Widget)** | [`telemetry_service.dart`](campus_notify/lib/core/monitoring/telemetry_service.dart), `lib/main.dart`, `lib/pages/home_page.dart` |
+| 4. Buat `docs/release-report.md` | **Selesai** | [`docs/release-report.md`](docs/release-report.md) |
+| 5. Catat penggunaan AI, log tersamar, & verifikasi saran AI | **Selesai** | [`docs/release-report.md`](docs/release-report.md) & `LogSanitizer` |
+
+| GitHub Actions CI & AAB Build Success (`#2`) | Verifikasi Test Suite & Coverage (`1.4.0+14`) | Verifikasi `TelemetryService` & `LogSanitizer` |
+|:---:|:---:|:---:|
+| ![GitHub Actions AAB Build](screenshot/github-actions-aab-success.png) | ![Beta Candidate Tests](screenshot/beta-candidate-tests.png) | ![Telemetry Sanitization Checks](screenshot/telemetry-sanitization-checks.png) |
+
+---
+
+### B. Refleksi Akademik
+
+#### 1. Bukti apa yang diperlukan sebelum memperluas distribusi beta?
+> **Jawaban**:  
+> Sebelum menambah jumlah tester atau memperluas track distribusi, tim perlu memiliki bukti objektif berupa: persentase *crash-free users/sessions* yang tinggi dan stabil pada kelompok penguji awal, zero error fatal baru pada alur inti (*login*, *home*, *announcements*, *tasks*), verifikasi bahwa event Analytics masuk dengan versi/build number (`1.4.0+14`) yang sesuai, serta laporan uji manual dari perangkat fisik yang mencakup model perangkat, versi OS, dan langkah reproduksi yang sudah lolos.
+
+#### 2. Bagaimana Anda memutuskan untuk menahan atau melanjutkan rilis?
+> **Jawaban**:  
+> Keputusan dibuat dengan menggabungkan sinyal kuantitatif dashboard dan reproduksi teknis. Rilis **dilanjutkan** jika metrik stabil dan tidak ada bug pemblokir (*blocker*) pada alur utama. Sebaliknya, rilis langsung **ditahan atau di-*rollback*** apabila muncul crash berulang pada alur penting, error yang berdampak ke banyak pengguna atau berisiko pada keamanan/data, serta apabila stack trace Crashlytics dan laporan tester berhasil direproduksi sebagai regresi fungsional.
+
+#### 3. Data apa yang tidak perlu dikirim ke layanan monitoring?
+> **Jawaban**:  
+> Layanan monitoring (Crashlytics maupun Analytics) dan AI **tidak boleh** menerima data pribadi maupun rahasia operasional, antara lain: alamat email lengkap, NIM/NIK/ID pengguna mentah, isi teks formulir atau chat pengguna, kata sandi, token autentikasi (`Bearer`, JWT, FCM token lengkap), API key privat, serta URL backend internal yang mengandung parameter sensitif di query string. Hanya nama aksi/fitur, nama layar, jenis error, dan stack trace tersamar yang diperlukan untuk diagnosis.
+
+---
+
+### C. Referensi Pendukung
+* [Slide Minggu 14: Deployment dan Monitoring (Indonesia)](https://jti-polinema.github.io/flutter-codelab/00-slides/Week_14_Deployment_Monitoring.html)
+* [Flutter: Build and release an Android app](https://docs.flutter.dev/deployment/android)
+* [Google Play: Internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
+* [Firebase Crashlytics for Flutter](https://firebase.google.com/docs/crashlytics/flutter/get-started)
+* [Firebase Analytics for Flutter](https://firebase.google.com/docs/analytics/get-started?platform=flutter)
+* [Firebase App Distribution](https://firebase.google.com/docs/app-distribution)
