@@ -121,3 +121,29 @@ Implementasi dipisahkan melalui antarmuka `TelemetryService` pada [`lib/core/mon
 | `beta_feedback_sent` | `screen_name: 'home'` | Mengukur berapa kali tester memicu sinyal umpan balik beta dari beranda | Tanpa isi formulir, email, NIM, atau token |
 | `recordNonFatalError` | `reason: 'Verifikasi Crashlytics non-fatal dari layar home'` | Memvalidasi pengiriman error non-fatal sintetis ke dashboard Crashlytics | Pesan disaring otomatis via `LogSanitizer` |
 | `triggerTestCrash` | *(Hanya `kDebugMode`)* | Tombol khusus build debug untuk memverifikasi alur crash fatal di perangkat uji | Tersembunyi otomatis di mode release |
+
+---
+
+## 6. Menguji Telemetry dan Mengambil Keputusan Rilis
+
+### A. Verifikasi Telemetry & Cakupan Kode
+Pengujian otomatis lokal dijalankan melalui `flutter test --no-pub --coverage`:
+* **Hasil Eksekusi**: **`00:04 +45: All tests passed!`** (seluruh 45 test case lulus, termasuk 4 test baru untuk `LogSanitizer` dan `BetaMonitoringCard` dengan `FakeTelemetryService`).
+* **Cakupan Kode (`coverage/lcov.info`)**:
+  * Total keseluruhan project: **`447 / 943` baris (`47.4%`)**.
+  * `lib/pages/home_page.dart`: **`60 / 73` baris**.
+  * `lib/core/monitoring/telemetry_service.dart`: **`25 / 39` baris** (seluruh jalur `LogSanitizer` tercakup penuh; pemanggilan SDK native `FirebaseAnalytics` & `FirebaseCrashlytics` hanya dieksekusi di perangkat nyata/emulator).
+* **Kendala Verifikasi Lokal**: Eksekusi `flutter build appbundle --release` di mesin Windows runner sesi ini mengalami *hang* pada Gradle (`Running Gradle task 'bundleRelease'`), sehingga kompilasi AAB ditargetkan via workflow [`week14-beta-release.yml`](../.github/workflows/week14-beta-release.yml) pada runner Linux atau terminal lokal pengguna.
+
+### B. Pemantauan Sinyal, Triage, dan Keputusan Rilis
+Data dashboard (seperti persentase *crash-free users/sessions* dan tren event) diperlakukan sebagai **sinyal awal**, bukan bukti tunggal akar masalah:
+
+| Kondisi Sinyal Rilis | Tindakan & Keputusan | Penanggung Jawab & Tindak Lanjut |
+|---|---|---|
+| *Crash-free sessions* tinggi, event `beta_feedback_sent` masuk wajar, error non-fatal 0/minor tanpa gangguan alur utama | **Lanjutkan** perluasan kelompok tester beta secara bertahap | Release Coordinator mencatat metrik baseline di `docs/release-report.md` |
+| Crash fatal baru pada alur utama (*Login*, *HomePage*, *Announcements*, *Tasks*) atau stack trace berulang pada banyak perangkat | **Tahan / Rollback** distribusi track internal segera | Developer mereproduksi bug, mencocokkan stack trace Crashlytics, memperbaiki kode, dan merilis `1.4.1+15` |
+
+### C. Penggunaan AI secara Bertanggung Jawab pada Analisis Log
+Sebelum log atau stack trace diberikan kepada AI untuk mencari hipotesis perbaikan:
+1. Seluruh log disaring terlebih dahulu menggunakan [`LogSanitizer.sanitize()`](campus_notify/lib/core/monitoring/telemetry_service.dart) agar token `Bearer`, JWT, API key, email, parameter query URL privat, dan `user_id`/`nim`/`nik` terganti menjadi `[REDACTED_*]`.
+2. Setiap hipotesis penyebab error dari AI **wajib** diverifikasi kembali terhadap baris kode aktual, ditambahkan unit/widget test regresinya, dan diuji ulang sebelum rilis berikutnya.
