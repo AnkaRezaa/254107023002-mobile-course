@@ -50,3 +50,26 @@ flowchart LR
 | **Kecepatan Distribusi** | Sangat cepat (umumnya tersedia beberapa menit tanpa review penuh publik) | Langsung dikirim ke email tester setelah unggah selesai |
 | **Kapan Digunakan** | Jika akun Google Play Developer Console aktif dan siap untuk alur Play Store | Alternatif privat yang sah apabila akun Play Console belum tersedia |
 | **Catatan Keamanan** | Tetap berstatus rilis aplikasi; lindungi *signing key*, gunakan tester terbatas, dan jangan memakai data produksi | Tetap wajib mencatat versi/build, daftar tester, serta bukti uji dengan data yang disamarkan |
+
+---
+
+## 3. Menyiapkan Kandidat Rilis
+
+### A. Catatan Versi & Traceability Kandidat
+Pada [`campus_notify/pubspec.yaml`](campus_notify/pubspec.yaml#L19), versi kandidat beta dinaikkan mengikuti skema *Semantic Versioning* dari rilis Week 13 (`1.3.0+13`) menjadi:
+
+```yaml
+version: 1.4.0+14
+```
+* **`versionName` (`1.4.0`)**: Minor release untuk penambahan kapabilitas pemantauan pasca-rilis (Crashlytics & Analytics).
+* **`versionCode` / Build Number (`14`)**: Nilai integer inkremental yang wajib naik setiap kali artefak AAB diunggah ke Google Play Console.
+
+### B. Pemeriksaan Pra-Build & Konfigurasi Workflow AAB
+Workflow CI khusus kandidat rilis Week 14 disiapkan pada [`.github/workflows/week14-beta-release.yml`](../.github/workflows/week14-beta-release.yml) dengan gerbang kualitas berurutan:
+1. `flutter pub get`
+2. `dart format --output=none --set-exit-if-changed .` → **Lulus lokal** (`Formatted 48 files (0 changed) in 1.11 seconds`)
+3. `flutter analyze --fatal-infos` *(dijalankan penuh di runner `ubuntu-latest` CI; di mesin lokal Windows ini proses analyzer mengalami hang sehingga verifikasi statis disandarkan pada runner CI)*
+4. `flutter test --no-pub` → **Lulus lokal** (`00:05 +41: All tests passed!`)
+5. `flutter build appbundle --release --android-skip-build-dependency-validation` → Menghasilkan AAB pada `build/app/outputs/bundle/release/app-release.aab` dan mengunggahnya sebagai artefak privat `campus-notify-v1.4.0-14-aab`.
+
+> **Catatan Signing & Keamanan**: `android/app/build.gradle.kts` saat ini masih menggunakan `signingConfigs.getByName("debug")` untuk demonstrasi lokal/CI. Untuk unggahan Play Console produksi nyata, konfigurasi wajib diganti ke `key.properties` + keystore rilis yang disuntikkan melalui *GitHub Actions Secrets* (tidak pernah disimpan ke repository Git).
