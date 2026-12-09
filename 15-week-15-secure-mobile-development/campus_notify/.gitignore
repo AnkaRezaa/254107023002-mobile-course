@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets & signing material (jangan pernah di-commit)
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+android/key.properties
+
+# Gradle/Kotlin cache lokal
+/android/.kotlin/

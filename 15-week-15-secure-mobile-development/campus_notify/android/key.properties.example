@@ -1,0 +1,6 @@
+# Salin menjadi android/key.properties lalu isi dengan keystore rilis Anda.
+# File key.properties TIDAK boleh di-commit.
+storePassword=GANTI_DENGAN_PASSWORD_STORE
+keyPassword=GANTI_DENGAN_PASSWORD_KEY
+keyAlias=GANTI_DENGAN_ALIAS
+storeFile=../keystore/release.jks
