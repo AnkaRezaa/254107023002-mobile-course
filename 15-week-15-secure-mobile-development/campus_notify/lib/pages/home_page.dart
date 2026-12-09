@@ -1,11 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/providers.dart';
-import '../providers/auth_provider.dart';
+import '../features/auth/presentation/providers/auth_providers.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -84,6 +83,9 @@ class FcmTokenCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Kartu debug tidak boleh tampil pada build release.
+    if (!kDebugMode) return const SizedBox.shrink();
+
     // Isolasi scoped rebuild: hanya rebuild widget ini saat nilai fcmToken berubah
     final fcmToken = ref.watch(fcmTokenProvider.select((token) => token));
 
@@ -109,7 +111,7 @@ class FcmTokenCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Token Perangkat (Sensor untuk Screenshot Laporan):',
+              'Token Perangkat (hanya tersamar; tidak dapat disalin):',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 8),
@@ -132,19 +134,6 @@ class FcmTokenCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (fcmToken != null)
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 20),
-                      tooltip: 'Salin Token Lengkap',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: fcmToken));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Token disalin ke clipboard!'),
-                          ),
-                        );
-                      },
-                    ),
                 ],
               ),
             ),

@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/security/secure_storage.dart';
 import 'models/chat_message.dart';
 import 'providers/chat_providers.dart';
 
@@ -47,8 +47,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _showApiKeyDialog(BuildContext context) async {
-    const storage = FlutterSecureStorage();
-    final currentKey = await storage.read(key: 'ai_api_key') ?? '';
+    final currentKey = await secureStorage.read(key: 'ai_api_key') ?? '';
     final controller = TextEditingController(text: currentKey);
 
     if (!context.mounted) return;

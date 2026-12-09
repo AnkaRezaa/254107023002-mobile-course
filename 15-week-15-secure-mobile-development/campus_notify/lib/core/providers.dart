@@ -1,15 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 
-import '../data/api_client.dart';
-import '../data/token_store.dart';
-import '../data/auth_repository.dart';
+import '../features/auth/presentation/providers/auth_providers.dart';
+import 'config/app_config.dart';
 import 'monitoring/telemetry_service.dart';
+import 'network/api_client.dart';
 
 final apiClientProvider = Provider<Dio>((ref) {
-  final store = TokenStore();
-  final auth = AuthRepository();
-  return buildApiClient(store, auth);
+  final store = ref.watch(tokenStoreProvider);
+  final auth = ref.watch(authRepositoryProvider);
+
+  return buildApiClient(
+    store,
+    baseUrl: AppConfig.campusApiBaseUrl,
+    refresh: (refreshToken) async {
+      final result = await auth.refresh(refreshToken);
+      return result.access;
+    },
+    onSessionExpired: () {
+      ref.invalidate(authStateProvider);
+    },
+  );
 });
 
 final telemetryServiceProvider = Provider<TelemetryService>((ref) {

@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../core/monitoring/safe_log.dart';
 import '../routes.dart';
 
 // ============================================================================
@@ -16,8 +16,8 @@ import '../routes.dart';
 /// ✅ Hanya boleh: Melakukan logging ringan, penyimpanan lokal sederhana, atau kalkulasi background.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('[FCM Background] Pesan masuk: ${message.messageId}');
-  debugPrint('[FCM Background] Data payload: ${message.data}');
+  // Jangan pernah mencetak data payload: dapat memuat token/PII.
+  safeLog('[FCM Background]', 'Pesan masuk id=${message.messageId}');
 }
 
 class PushService {
@@ -92,7 +92,7 @@ class PushService {
         settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional;
 
-    debugPrint('[FCM] Status Izin Notifikasi: ${settings.authorizationStatus}');
+    safeLog('[FCM]', 'Status izin notifikasi: ${settings.authorizationStatus}');
     return isGranted;
   }
 
@@ -135,10 +135,8 @@ class PushService {
       // 1. Ambil token saat ini
       final token = await _fcm.getToken();
       if (token != null) {
-        final masked = token.length > 12
-            ? '${token.substring(0, 12)}...'
-            : token;
-        debugPrint('[FCM] Token Perangkat (Masked): $masked');
+        // Log hanya panjang token, bukan isi token.
+        safeLog('[FCM]', 'Token perangkat diterima (len=${token.length})');
         onTokenReceived?.call(token);
         await sendTokenToBackend(token);
       }
@@ -146,15 +144,12 @@ class PushService {
       // 2. Pantau rotasi token (reinstall, clear cache, update keamanan)
       // Wajib ada agar backend tidak menyimpan token basi!
       _fcm.onTokenRefresh.listen((newToken) async {
-        final masked = newToken.length > 12
-            ? '${newToken.substring(0, 12)}...'
-            : newToken;
-        debugPrint('[FCM] Token Diperbarui (Masked): $masked');
+        safeLog('[FCM]', 'Token perangkat diperbarui (len=${newToken.length})');
         onTokenReceived?.call(newToken);
         await sendTokenToBackend(newToken);
       });
     } catch (e) {
-      debugPrint('[FCM] Gagal mengambil token: $e');
+      safeLog('[FCM]', 'Gagal mengambil token: $e');
     }
   }
 
@@ -166,9 +161,9 @@ class PushService {
         '/devices',
         data: {'fcm_token': token, 'platform': platform},
       );
-      debugPrint('[FCM] Token berhasil disinkronkan ke backend');
+      safeLog('[FCM]', 'Token berhasil disinkronkan ke backend');
     } catch (e) {
-      debugPrint('[FCM] Gagal mengirim token ke backend (Mock/Offline): $e');
+      safeLog('[FCM]', 'Gagal mengirim token ke backend (Mock/Offline): $e');
     }
   }
 
@@ -179,9 +174,8 @@ class PushService {
     // A. STATE 1: FOREGROUND (Aplikasi sedang aktif dibuka)
     // Sistem OS TIDAK memunculkan banner otomatis -> buat banner manual via local notification
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-      debugPrint(
-        '[FCM Foreground] Pesan masuk: ${message.notification?.title}',
-      );
+      // Judul notifikasi bisa memuat PII; cukup catat id pesan.
+      safeLog('[FCM Foreground]', 'Pesan masuk id=${message.messageId}');
 
       final notification = message.notification;
       final route = routeFromMessage(message.data);
@@ -213,7 +207,7 @@ class PushService {
 
     // B. STATE 2: BACKGROUND (Aplikasi di-minimize -> Banner sistem diklik)
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('[FCM Background Click] Notifikasi diklik');
+      safeLog('[FCM]', 'Notifikasi background diklik');
       final route = message.data['route'];
       if (route != null && route.isNotEmpty) {
         onNavigate(route);
@@ -227,7 +221,7 @@ class PushService {
   Future<void> _checkInitialMessage() async {
     final initialMessage = await _fcm.getInitialMessage();
     if (initialMessage != null) {
-      debugPrint('[FCM Terminated Launch] Dibuka dari notifikasi mati total');
+      safeLog('[FCM]', 'Aplikasi dibuka dari notifikasi terminated');
       final route = initialMessage.data['route'];
       if (route != null && route.isNotEmpty) {
         // Tunda sekejap memastikan router sudah siap me-mount rute awal
@@ -241,11 +235,11 @@ class PushService {
   // --------------------------------------------------------------------------
   Future<void> subscribePengumuman() async {
     await _fcm.subscribeToTopic(topicPengumuman);
-    debugPrint('[FCM Topic] Berlangganan topik: $topicPengumuman');
+    safeLog('[FCM]', 'Berlangganan topik: $topicPengumuman');
   }
 
   Future<void> unsubscribePengumuman() async {
     await _fcm.unsubscribeFromTopic(topicPengumuman);
-    debugPrint('[FCM Topic] Berhenti langganan topik: $topicPengumuman');
+    safeLog('[FCM]', 'Berhenti langganan topik: $topicPengumuman');
   }
 }

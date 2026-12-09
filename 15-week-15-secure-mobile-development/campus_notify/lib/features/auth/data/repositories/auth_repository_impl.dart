@@ -1,9 +1,23 @@
+import 'dart:convert';
+import 'dart:math';
+
 import '../../../../core/failures.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_session_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
+  final Random _random = Random.secure();
+
+  /// Token mock yang tidak memuat email/NIM dan tidak dapat ditebak.
+  ///
+  /// Ini tetap bukan JWT produksi; backend nyata wajib menerbitkan token
+  /// dengan masa berlaku, audience, dan signature yang diverifikasi server.
+  String _opaqueToken(String prefix) {
+    final bytes = List<int>.generate(24, (_) => _random.nextInt(256));
+    return '$prefix-${base64UrlEncode(bytes).replaceAll('=', '')}';
+  }
+
   @override
   Future<({AuthSession? session, Failure? failure})> login({
     required String email,
@@ -18,8 +32,8 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
       final model = AuthSessionModel(
-        access: 'mock-access-for-$email',
-        refresh: 'mock-refresh-for-$email',
+        access: _opaqueToken('mock-access'),
+        refresh: _opaqueToken('mock-refresh'),
       );
       return (session: model.toEntity(), failure: null);
     } catch (e) {
@@ -42,10 +56,7 @@ class AuthRepositoryImpl implements AuthRepository {
           failure: const AuthFailure('Refresh token kosong'),
         );
       }
-      return (
-        access: 'mock-access-renewed-${DateTime.now().millisecondsSinceEpoch}',
-        failure: null,
-      );
+      return (access: _opaqueToken('mock-access-renewed'), failure: null);
     } catch (e) {
       return (
         access: null,

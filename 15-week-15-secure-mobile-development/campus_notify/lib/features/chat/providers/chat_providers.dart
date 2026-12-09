@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 
 import '../../../ai/ai_service.dart';
 import '../../../ai/local_knowledge_base.dart';
+import '../../../core/security/secure_storage.dart';
 import '../models/chat_message.dart';
 
 final aiServiceProvider = Provider<AiService>((ref) {
@@ -74,7 +74,7 @@ class ChatState {
 
 class ChatNotifier extends Notifier<ChatState> {
   late final AiService _aiService;
-  final _storage = const FlutterSecureStorage();
+  final _storage = secureStorage;
   final ImagePicker _picker = ImagePicker();
   AudioRecorder? _recorder;
   final Map<String, String> _responseCache = {};

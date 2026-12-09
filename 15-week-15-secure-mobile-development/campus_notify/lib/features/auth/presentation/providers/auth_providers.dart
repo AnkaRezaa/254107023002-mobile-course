@@ -23,6 +23,8 @@ class FcmTokenNotifier extends Notifier<String?> {
   String? build() => null;
 
   void setToken(String? token) => state = token;
+
+  void clear() => state = null;
 }
 
 final fcmTokenProvider = NotifierProvider<FcmTokenNotifier, String?>(
@@ -37,8 +39,7 @@ final authStateProvider = AsyncNotifierProvider<AuthNotifier, bool>(
 class AuthNotifier extends AsyncNotifier<bool> {
   @override
   Future<bool> build() async {
-    final token = await ref.watch(tokenStoreProvider).readAccess();
-    return token != null;
+    return ref.watch(tokenStoreProvider).hasSession();
   }
 
   Future<void> login(String email, String password) async {
@@ -59,6 +60,8 @@ class AuthNotifier extends AsyncNotifier<bool> {
 
   Future<void> logout() async {
     await ref.read(tokenStoreProvider).clear();
+    ref.read(fcmTokenProvider.notifier).clear();
+    state = const AsyncData(false);
     ref.invalidateSelf();
   }
 }

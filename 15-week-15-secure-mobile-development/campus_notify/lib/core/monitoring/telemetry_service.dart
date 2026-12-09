@@ -17,6 +17,10 @@ class LogSanitizer {
   static final RegExp _apiKeyRegex = RegExp(
     r'\b(AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z]{16,})\b',
   );
+  static final RegExp _apiKeyHeaderRegex = RegExp(
+    r'(x-goog-api-key\s*[:=]\s*)[^\s,;]+',
+    caseSensitive: false,
+  );
   static final RegExp _privateUrlQueryRegex = RegExp(
     r'(https?://[^\s?]+)\?[^\s]+',
   );
@@ -28,11 +32,18 @@ class LogSanitizer {
   static const Set<String> _sensitiveKeys = {
     'email',
     'token',
+    'access_token',
+    'refresh_token',
+    'id_token',
     'fcm_token',
     'password',
     'secret',
     'api_key',
+    'key',
     'authorization',
+    'cookie',
+    'session',
+    'x-goog-api-key',
     'user_id',
     'uid',
     'nim',
@@ -45,6 +56,10 @@ class LogSanitizer {
     result = result.replaceAll(_bearerRegex, 'Bearer [REDACTED_TOKEN]');
     result = result.replaceAll(_jwtRegex, '[REDACTED_JWT]');
     result = result.replaceAll(_apiKeyRegex, '[REDACTED_API_KEY]');
+    result = result.replaceAllMapped(
+      _apiKeyHeaderRegex,
+      (match) => '${match.group(1)}[REDACTED_API_KEY]',
+    );
     result = result.replaceAll(_emailRegex, '[REDACTED_EMAIL]');
     result = result.replaceAllMapped(
       _privateUrlQueryRegex,

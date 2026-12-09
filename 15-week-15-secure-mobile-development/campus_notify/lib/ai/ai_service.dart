@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -6,40 +7,54 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/config/app_config.dart';
+import '../core/monitoring/safe_log.dart';
+import '../core/monitoring/telemetry_service.dart';
+import '../core/security/secure_storage.dart';
+
 class AiService {
   final FlutterSecureStorage _storage;
   final http.Client _client;
 
   AiService({http.Client? client, FlutterSecureStorage? storage})
     : _client = client ?? http.Client(),
-      _storage = storage ?? const FlutterSecureStorage();
+      _storage = storage ?? secureStorage;
 
-  // Model resmi terbaru sesuai instruksi Google AI Studio
-  static const String _model = 'models/gemini-3.8-flash';
+  // Model dan base URL dapat di-override saat build, tanpa menaruh key di URL.
   final _apiUrl =
-      'https://generativelanguage.googleapis.com/v1beta/$_model:generateContent';
+      '${AppConfig.aiApiBaseUrl}/${AppConfig.aiModel}:generateContent';
 
   Future<String> ask(String question) async {
-    final apiKey = await _storage.read(key: 'ai_api_key');
-    if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('API key tidak tersedia. Silakan atur di pengaturan.');
+    final apiKey = await _readApiKey();
+
+    try {
+      final response = await _client
+          .post(
+            Uri.parse(_apiUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: jsonEncode({
+              'contents': [
+                {
+                  'parts': [
+                    {'text': question},
+                  ],
+                },
+              ],
+            }),
+          )
+          .timeout(AppConfig.aiRequestTimeout);
+
+      return _parseResponse(response);
+    } on TimeoutException {
+      throw Exception('Permintaan AI melebihi batas waktu. Silakan coba lagi.');
+    } on http.ClientException catch (e) {
+      throw Exception(
+        'Gagal menghubungi AI API: ${LogSanitizer.sanitize(e.toString())}',
+      );
     }
-
-    final response = await _client.post(
-      Uri.parse('$_apiUrl?key=$apiKey'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': question},
-            ],
-          },
-        ],
-      }),
-    );
-
-    return _parseResponse(response);
   }
 
   /// Ekstraksi teks dari gambar (OCR) untuk KTM, struk, dokumen, dan papan pengumuman
@@ -99,10 +114,7 @@ class AiService {
     required Uint8List bytes,
     required String mimeType,
   }) async {
-    final apiKey = await _storage.read(key: 'ai_api_key');
-    if (apiKey == null || apiKey.isEmpty) {
-      throw Exception('API key tidak tersedia. Silakan atur di pengaturan.');
-    }
+    final apiKey = await _readApiKey();
 
     if (bytes.isEmpty) {
       throw Exception('Berkas kosong tidak dapat diproses oleh AI.');
@@ -110,24 +122,48 @@ class AiService {
 
     final base64Data = base64Encode(bytes);
 
-    final response = await _client.post(
-      Uri.parse('$_apiUrl?key=$apiKey'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': prompt},
-              {
-                'inline_data': {'mime_type': mimeType, 'data': base64Data},
-              },
-            ],
-          },
-        ],
-      }),
-    );
+    try {
+      final response = await _client
+          .post(
+            Uri.parse(_apiUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: jsonEncode({
+              'contents': [
+                {
+                  'parts': [
+                    {'text': prompt},
+                    {
+                      'inline_data': {
+                        'mime_type': mimeType,
+                        'data': base64Data,
+                      },
+                    },
+                  ],
+                },
+              ],
+            }),
+          )
+          .timeout(AppConfig.aiRequestTimeout);
 
-    return _parseResponse(response);
+      return _parseResponse(response);
+    } on TimeoutException {
+      throw Exception('Permintaan AI melebihi batas waktu. Silakan coba lagi.');
+    } on http.ClientException catch (e) {
+      throw Exception(
+        'Gagal menghubungi AI API: ${LogSanitizer.sanitize(e.toString())}',
+      );
+    }
+  }
+
+  Future<String> _readApiKey() async {
+    final apiKey = await _storage.read(key: 'ai_api_key');
+    if (apiKey == null || apiKey.isEmpty) {
+      throw Exception('API key tidak tersedia. Silakan atur di pengaturan.');
+    }
+    return apiKey;
   }
 
   String _parseResponse(http.Response response) {
@@ -138,19 +174,24 @@ class AiService {
         return candidates[0]['content']['parts'][0]['text'] ?? '';
       }
       return 'Tidak ada respon yang dihasilkan oleh AI.';
-    } else {
-      try {
-        final errData = jsonDecode(response.body);
-        final msg =
-            errData['error']?['message'] ?? 'Status ${response.statusCode}';
-        throw Exception(msg);
-      } catch (e) {
-        if (e is Exception && !e.toString().startsWith('FormatException')) {
-          rethrow;
-        }
-        throw Exception('Gagal memanggil AI API: ${response.statusCode}');
-      }
     }
+
+    final status = response.statusCode;
+    // Jangan pernah melempar/mencatat body mentah dari server: bisa memuat API key.
+    safeLog('[AI]', 'Permintaan gagal dengan status $status');
+
+    if (status == 400 || status == 403) {
+      throw Exception(
+        'API key AI tidak valid atau tidak memiliki akses (status $status).',
+      );
+    }
+    if (status == 429) {
+      throw Exception('Kuota AI habis. Silakan coba lagi nanti (status 429).');
+    }
+    if (status >= 500) {
+      throw Exception('Layanan AI sedang bermasalah (status $status).');
+    }
+    throw Exception('Gagal memanggil AI API (status $status).');
   }
 
   Future<Uint8List> _readFileBytes(dynamic file) async {
