@@ -1,0 +1,32 @@
+# Logcat redaction check
+
+Perintah yang dijalankan pada 2026-12-09 23:03–23:04 WIB (UTC+07:00):
+
+```powershell
+adb logcat -c
+adb shell am force-stop com.example.campus_notify
+adb shell monkey -p com.example.campus_notify -c android.intent.category.LAUNCHER 1
+adb logcat -d
+```
+
+Perangkat: Redmi 2201117TY, Android 11 (API 30).
+Build terpasang: release (`run-as` menjawab `package not debuggable`).
+
+## Hasil
+
+- Total baris logcat: **1331**
+- Baris yang menyebut `campus_notify` (nama paket/aktivitas): **41**
+- Baris yang cocok dengan pola rahasia `mock-access|mock-refresh|fTsmq|access_token|refresh_token|payload`: **0**
+
+## Kesimpulan
+
+Tidak ada nilai token akses/refresh maupun payload notifikasi yang tercetak pada
+logcat saat aplikasi release dibuka. Baris yang menyebut `campus_notify` hanya berisi
+nama paket/aktivitas dari sistem (ActivityManager, FirebaseCrashlytics, RecentsModel,
+dan sejenisnya), bukan isi token.
+
+## Keterbatasan
+
+Pengiriman push FCM nyata belum diuji karena tidak ada pengirim/server notifikasi pada
+lingkungan ini. Pemeriksaan ini membuktikan log saat pembukaan aplikasi tidak memuat
+token, tetapi belum membuktikan perilaku redaksi saat payload FCM benar-benar diterima.

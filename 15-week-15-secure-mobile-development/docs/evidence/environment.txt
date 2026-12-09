@@ -1,0 +1,14 @@
+﻿Flutter 3.47.5 ΓÇó channel stable ΓÇó https://github.com/flutter/flutter.git
+Framework ΓÇó revision 6a19cca564 (3 months ago) ΓÇó 2026-09-17 14:13:22 -0400
+Engine ΓÇó hash ab598368592da0064197e2bc15c7f5b0a2c6bb1f (revision af7e796e16) (2 months ago) ΓÇó 2026-09-16 18:35:09.000Z
+Tools ΓÇó Dart 3.13.4 ΓÇó DevTools 2.60.0
+--- devices ---
+Found 3 connected devices:
+  Windows (desktop) ΓÇó windows ΓÇó windows-x64    ΓÇó Microsoft Windows [Version 10.0.26100.9457]
+  Chrome (web)      ΓÇó chrome  ΓÇó web-javascript ΓÇó Google Chrome 158.0.8127.108
+  Edge (web)        ΓÇó edge    ΓÇó web-javascript ΓÇó Microsoft Edge 158.0.4370.61
+
+Run "flutter emulators" to list and start any available device emulators.
+
+If you expected another device to be detected, please run "flutter doctor" to diagnose potential issues. You may also try increasing the time to wait for connected devices with the "--device-timeout" flag. Visit https://flutter.dev/setup/ for troubleshooting tips.
+--- adb ---

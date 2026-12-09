@@ -1,0 +1,6 @@
+brand: Redmi
+model: 2201117TY
+android: 11 (API 30)
+serial: bafef203
+fingerprint: Redmi/spesn_id/spesn:11/RKQ1.211001.001/V13.0.7.0.RGKIDXM:user/release-keys
+timestamp: 2026-12-09 23:04:14 +07:00

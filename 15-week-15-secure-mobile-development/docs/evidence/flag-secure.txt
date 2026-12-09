@@ -1,0 +1,27 @@
+=== 1. Build terpasang: release ===
+run-as: package not debuggable: com.example.campus_notify
+
+=== 2. Window flags: FLAG_SECURE aktif ===
+>   Window #8 Window{a6cb119 mode=0 rootTaskId=796 u0
+com.example.campus_notify/com.example.campus_notify.MainActivity}:
+      mDisplayId=0 rootTaskId=796 mSession=Session{df8301d 12712:u0a11257} mClient=android.os.BinderProxy@8fc7860
+      mOwnerUid=11257 showForAllUsers=false package=com.example.campus_notify appop=NONE
+      mAttrs={(0,0)(fillxfill) sim={adjust=resize forwardNavigation} blurScale=false blurRatio=1.0 blurMode=0
+ty=BASE_APPLICATION fmt=TRANSLUCENT wanim=0x1030001
+        fl=LAYOUT_IN_SCREEN SECURE LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+        pfl=FORCE_DRAW_STATUS_BAR_BACKGROUND FIT_INSETS_CONTROLLED
+        vsysui=LAYOUT_STABLE LAYOUT_FULLSCREEN LIGHT_STATUS_BAR
+        apr=LIGHT_STATUS_BARS
+        fitSides=}
+      Requested w=1080 h=2400 mLayoutSeq=69886
+      mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{2b7f4e3 u0 com.example.campus_notify/.MainActivity t796}
+
+=== 3. Hasil screencap pada build release ===
+Berkas: screenshots/06-flag-secure.png
+Ukuran: 15580 byte
+Sampel piksel:
+(10,10) = RGB(0,0,0)
+(540,1200) = RGB(0,0,0)
+(1070,2390) = RGB(0,0,0)
+(100,1000) = RGB(0,0,0)
+(900,300) = RGB(0,0,0)

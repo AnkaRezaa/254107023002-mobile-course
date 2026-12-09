@@ -1,0 +1,12 @@
+﻿=== APK ===
+C:\laragon\www\254107023002-mobile-course\254107023002-mobile-course\15-week-15-secure-mobile-development\campus_notify\build\app\outputs\flutter-apk\app-release.apk
+
+=== aapt2 dump xmltree (AndroidManifest.xml) ===
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+        A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f100002
+        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f100000
+
+=== apksigner verify ===
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 9a956bceb509a25e4daa2508a8420615bd791a0decb5f936d88289a09911634f
